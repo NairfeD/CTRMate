@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CTRMate.Api/CTRMate.Api.csproj" />
+    <Project Path="src/CTRMate.Application/CTRMate.Application.csproj" />
+    <Project Path="src/CTRMate.Domain/CTRMate.Domain.csproj" />
+    <Project Path="src/CTRMate.Infrastructure/CTRMate.Infrastructure.csproj" />
+    <Project Path="src/CTRMate.Web/CTRMate.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CTRMate.Application.Tests/CTRMate.Application.Tests.csproj" />
+    <Project Path="tests/CTRMate.Domain.Tests/CTRMate.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../CTRMate.Application/CTRMate.Application.csproj" />
+    <ProjectReference Include="../CTRMate.Domain/CTRMate.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

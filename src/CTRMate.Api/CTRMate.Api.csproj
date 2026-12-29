@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="../CTRMate.Application/CTRMate.Application.csproj" />
+    <ProjectReference Include="../CTRMate.Infrastructure/CTRMate.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

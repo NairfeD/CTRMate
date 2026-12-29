@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+*.db
+*.db-shm
+*.db-wal
+.vs/
+.idea/
+.env
+TestResults/
+*.user
+*.suo
+*.db-journal
+coverage*.xml
+artifacts/
+publish/
