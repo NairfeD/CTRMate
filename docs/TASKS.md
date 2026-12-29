@@ -16,7 +16,7 @@ Tick `[x]` when done. Rules: `AGENTS.md`. Specs: `docs/DESIGN.md`.
 - [x] **M0-3 Database wiring + health.** Add `CtrmDbContext` in Infrastructure, register it in Api from configuration key `ConnectionStrings:Ctrm` (value from env var / user-secrets, placeholder in appsettings). Add `GET /health` that also checks the DB. Create the first (empty) migration.
   Done when: `dotnet ef database update` works in the Codespace and `/health` returns healthy.
 
-- [ ] **M0-4 CI.** GitHub Actions workflow `ci.yml`: on push and pull request, setup .NET 10, restore, build, test.
+- [x] **M0-4 CI.** GitHub Actions workflow `ci.yml`: on push and pull request, setup .NET 10, restore, build, test.
   Done when: the workflow is green on GitHub.
 
 - [ ] **M0-5 README skeleton.** Title, one-line description, tech stack, "how to run in Codespaces", disclaimer that all data is fictional and this is not affiliated with any vendor.
