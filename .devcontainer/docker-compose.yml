@@ -8,6 +8,7 @@ services:
     network_mode: service:db
     environment:
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-CTRMate_DevOnly_2026}
+      ConnectionStrings__Ctrm: "Server=localhost,1433;Database=CTRMate;User Id=sa;Password=${MSSQL_SA_PASSWORD:-CTRMate_DevOnly_2026};TrustServerCertificate=True"
     depends_on:
       db:
         condition: service_healthy

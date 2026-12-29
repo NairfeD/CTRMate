@@ -13,7 +13,7 @@ Tick `[x]` when done. Rules: `AGENTS.md`. Specs: `docs/DESIGN.md`.
 - [x] **M0-2 Dev container.** Add `.devcontainer/devcontainer.json` + `docker-compose.yml`: an `app` service on the official .NET 10 dev container image and a `db` service on the official SQL Server Linux image (use the 2025 tag if it exists, otherwise 2022; check the image tag before using it). SA password from an env var with a dev-only default, forward ports for API, Web and 1433, `postCreateCommand: dotnet restore`, install `dotnet-ef` as a tool. Add the C# Dev Kit and SQL Server (mssql) VS Code extensions.
   Done when: a fresh Codespace builds the solution and can connect to SQL Server.
 
-- [ ] **M0-3 Database wiring + health.** Add `CtrmDbContext` in Infrastructure, register it in Api from configuration key `ConnectionStrings:Ctrm` (value from env var / user-secrets, placeholder in appsettings). Add `GET /health` that also checks the DB. Create the first (empty) migration.
+- [x] **M0-3 Database wiring + health.** Add `CtrmDbContext` in Infrastructure, register it in Api from configuration key `ConnectionStrings:Ctrm` (value from env var / user-secrets, placeholder in appsettings). Add `GET /health` that also checks the DB. Create the first (empty) migration.
   Done when: `dotnet ef database update` works in the Codespace and `/health` returns healthy.
 
 - [ ] **M0-4 CI.** GitHub Actions workflow `ci.yml`: on push and pull request, setup .NET 10, restore, build, test.

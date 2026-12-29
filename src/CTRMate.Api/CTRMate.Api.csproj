@@ -1,6 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
+    <!-- Design-time only: needed by `dotnet ef` in the startup project. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../CTRMate.Application/CTRMate.Application.csproj" />
     <ProjectReference Include="../CTRMate.Infrastructure/CTRMate.Infrastructure.csproj" />
   </ItemGroup>
