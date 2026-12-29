@@ -1,0 +1,33 @@
+services:
+  app:
+    image: mcr.microsoft.com/devcontainers/dotnet:3-10.0-noble
+    command: sleep infinity
+    volumes:
+      - ../..:/workspaces:cached
+    # Share the db network, so SQL Server is reachable at localhost,1433.
+    network_mode: service:db
+    environment:
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-CTRMate_DevOnly_2026}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      # Dev-only default. Never reuse it outside this container.
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-CTRMate_DevOnly_2026}
+      MSSQL_MEMORY_LIMIT_MB: "2048"
+    volumes:
+      - mssql-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+volumes:
+  mssql-data:

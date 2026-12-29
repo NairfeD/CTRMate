@@ -1,0 +1,25 @@
+{
+  "name": "CTRMate",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+  "features": {
+    // SSH server, needed by `gh codespace ssh`.
+    "ghcr.io/devcontainers/features/sshd:1": {}
+  },
+  "forwardPorts": [5267, 5181, 1433],
+  "portsAttributes": {
+    "5267": { "label": "API" },
+    "5181": { "label": "Web" },
+    "1433": { "label": "SQL Server", "onAutoForward": "silent" }
+  },
+  "postCreateCommand": "dotnet tool restore && dotnet restore",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-dotnettools.csdevkit",
+        "ms-mssql.mssql"
+      ]
+    }
+  }
+}
