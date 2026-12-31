@@ -10,6 +10,9 @@ public interface IDealRepository
     /// <summary>A deal with its legs and audit entries, or null.</summary>
     Task<Deal?> GetAsync(int id, CancellationToken ct);
 
+    /// <summary>Deals with legs (no audits, not tracked) in the given statuses, traded on or before <paramref name="tradeDateTo"/>.</summary>
+    Task<IReadOnlyList<Deal>> ListWithLegsAsync(IReadOnlyCollection<DealStatus> statuses, DateOnly tradeDateTo, CancellationToken ct);
+
     Task<string> NextDealNoAsync(CancellationToken ct);
 
     void Add(Deal deal);

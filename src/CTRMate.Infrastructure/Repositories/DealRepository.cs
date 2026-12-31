@@ -32,6 +32,16 @@ internal sealed class DealRepository(CtrmDbContext db) : IDealRepository
             .AsSplitQuery()
             .FirstOrDefaultAsync(d => d.Id == id, ct);
 
+    public async Task<IReadOnlyList<Deal>> ListWithLegsAsync(
+        IReadOnlyCollection<DealStatus> statuses,
+        DateOnly tradeDateTo,
+        CancellationToken ct) =>
+        await db.Deals
+            .AsNoTracking()
+            .Include(d => d.Legs)
+            .Where(d => statuses.Contains(d.Status) && d.TradeDate <= tradeDateTo)
+            .ToListAsync(ct);
+
     public async Task<string> NextDealNoAsync(CancellationToken ct)
     {
         var last = await db.Deals

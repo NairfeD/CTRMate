@@ -72,6 +72,9 @@ internal sealed class FakeDeals : IDealRepository
 
     public Task<Deal?> GetAsync(int id, CancellationToken ct) => Task.FromResult(Deals.FirstOrDefault(d => d.Id == id));
 
+    public Task<IReadOnlyList<Deal>> ListWithLegsAsync(IReadOnlyCollection<DealStatus> statuses, DateOnly tradeDateTo, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<Deal>>(Deals.Where(d => statuses.Contains(d.Status) && d.TradeDate <= tradeDateTo).ToList());
+
     public Task<string> NextDealNoAsync(CancellationToken ct) => Task.FromResult($"CTM-{Deals.Count + 1:000000}");
 
     public void Add(Deal deal) => Deals.Add(deal.WithId(_nextId++));

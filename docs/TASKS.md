@@ -37,7 +37,7 @@ Tick `[x]` when done. Rules: `AGENTS.md`. Specs: `docs/DESIGN.md`.
 
 - [x] **M2-1 Curve upload.** CurvePoint entity + migration, CSV parser with CsvHelper following DESIGN §4 (validate all rows, reject with row errors, allow negative prices, replace same CurveDate + Commodity + Location). `POST /api/curves/upload`, `GET /api/curves`. Add `samples/forward-curve-sample.csv` (2 curve dates, both commodities, 12 months). Extend the seed data with several historical curve dates so DailyPnl is not always 0. Tests for parsing and validation errors.
 
-- [ ] **M2-2 Position.** `GET /api/positions?asOf=` returning net volume per commodity, location, delivery month (current status Validated or Confirmed, `TradeDate <= asOf`, `DeliveryMonth >=` month of asOf). Tests with a buy and a sell netting out, a deal traded after asOf and a past delivery month.
+- [x] **M2-2 Position.** `GET /api/positions?asOf=` returning net volume per commodity, location, delivery month (current status Validated or Confirmed, `TradeDate <= asOf`, `DeliveryMonth >=` month of asOf). Tests with a buy and a sell netting out, a deal traded after asOf and a past delivery month.
 
 - [ ] **M2-3 MTM calculator.** Pure function in Domain implementing DESIGN §4 (direction, curve selection, skip rules, rounding). Unit tests for the four worked examples plus: past month excluded, Draft deal excluded, deal traded after the valuation date excluded, negative prices, missing curve skipped.
 

@@ -5,6 +5,7 @@ using CTRMate.Application.Abstractions;
 using CTRMate.Application.Curves;
 using CTRMate.Application.Deals;
 using CTRMate.Application.MasterData;
+using CTRMate.Application.Risk;
 using CTRMate.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,6 +14,7 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddScoped<DealService>();
 builder.Services.AddScoped<MasterDataService>();
 builder.Services.AddScoped<CurveService>();
+builder.Services.AddScoped<PositionService>();
 builder.Services.AddSingleton<ICurrentUser, ConfigCurrentUser>();
 builder.Services.AddProblemDetails();
 builder.Services.Configure<RouteHandlerOptions>(o => o.ThrowOnBadRequest = false);
@@ -33,5 +35,6 @@ app.MapHealthChecks("/health");
 app.MapMasterDataEndpoints();
 app.MapDealEndpoints();
 app.MapCurveEndpoints();
+app.MapRiskEndpoints();
 
 await app.RunAsync();
