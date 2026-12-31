@@ -23,6 +23,9 @@ internal sealed class CurveRepository(CtrmDbContext db) : ICurveRepository
         return await query.ToListAsync(ct);
     }
 
+    public async Task<IReadOnlyList<CurvePoint>> ListUpToAsync(DateOnly curveDateTo, CancellationToken ct) =>
+        await db.CurvePoints.AsNoTracking().Where(p => p.CurveDate <= curveDateTo).ToListAsync(ct);
+
     public async Task ReplaceAsync(IReadOnlyList<CurvePoint> points, CancellationToken ct)
     {
         var strategy = db.Database.CreateExecutionStrategy();

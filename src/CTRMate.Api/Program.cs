@@ -15,6 +15,7 @@ builder.Services.AddScoped<DealService>();
 builder.Services.AddScoped<MasterDataService>();
 builder.Services.AddScoped<CurveService>();
 builder.Services.AddScoped<PositionService>();
+builder.Services.AddScoped<MtmService>();
 builder.Services.AddSingleton<ICurrentUser, ConfigCurrentUser>();
 builder.Services.AddProblemDetails();
 builder.Services.Configure<RouteHandlerOptions>(o => o.ThrowOnBadRequest = false);

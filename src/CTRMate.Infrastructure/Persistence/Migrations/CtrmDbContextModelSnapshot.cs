@@ -298,6 +298,62 @@ namespace CTRMate.Infrastructure.Persistence.Migrations
                     b.ToTable("Locations", (string)null);
                 });
 
+            modelBuilder.Entity("CTRMate.Domain.Risk.MtmResult", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CommodityId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("CurveDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("CurvePrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("DailyPnl")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("DealId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("DealPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateOnly>("DeliveryMonth")
+                        .HasColumnType("date");
+
+                    b.Property<int>("LocationId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Mtm")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateOnly>("ValuationDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("Volume")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DealId", "DeliveryMonth", "ValuationDate");
+
+                    b.HasIndex("ValuationDate", "DealId", "DeliveryMonth")
+                        .IsUnique();
+
+                    b.ToTable("MtmResults", (string)null);
+                });
+
             modelBuilder.Entity("CTRMate.Domain.Curves.CurvePoint", b =>
                 {
                     b.HasOne("CTRMate.Domain.MasterData.Commodity", null)
@@ -358,6 +414,15 @@ namespace CTRMate.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("CommodityId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CTRMate.Domain.Risk.MtmResult", b =>
+                {
+                    b.HasOne("CTRMate.Domain.Deals.Deal", null)
+                        .WithMany()
+                        .HasForeignKey("DealId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

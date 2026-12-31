@@ -7,28 +7,6 @@ namespace CTRMate.Application.Tests.Curves;
 
 public class CurveServiceTests
 {
-    private sealed class FakeCurves : ICurveRepository
-    {
-        public List<CurvePoint> Points { get; } = [];
-
-        public Task<IReadOnlyList<CurvePoint>> ListAsync(DateOnly? curveDate, int? commodityId, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<CurvePoint>>(Points
-                .Where(p => curveDate is null || p.CurveDate == curveDate)
-                .Where(p => commodityId is null || p.CommodityId == commodityId)
-                .ToList());
-
-        public Task ReplaceAsync(IReadOnlyList<CurvePoint> points, CancellationToken ct)
-        {
-            foreach (var key in points.Select(p => (p.CurveDate, p.CommodityId, p.LocationId)).Distinct())
-            {
-                Points.RemoveAll(p => (p.CurveDate, p.CommodityId, p.LocationId) == key);
-            }
-
-            Points.AddRange(points);
-            return Task.CompletedTask;
-        }
-    }
-
     private readonly FakeCurves _curves = new();
     private readonly CurveService _service;
 

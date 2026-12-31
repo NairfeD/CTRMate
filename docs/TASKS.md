@@ -41,7 +41,7 @@ Tick `[x]` when done. Rules: `AGENTS.md`. Specs: `docs/DESIGN.md`.
 
 - [x] **M2-3 MTM calculator.** Pure function in Domain implementing DESIGN §4 (direction, curve selection, skip rules, rounding). Unit tests for the four worked examples plus: past month excluded, Draft deal excluded, deal traded after the valuation date excluded, negative prices, missing curve skipped.
 
-- [ ] **M2-4 MTM run.** MtmResult entity + migration. `POST /api/mtm/run?valuationDate=` (requires header `X-Job-Key` matching config `Jobs:Key`; 401 otherwise), idempotent per valuation date (later dates are not recalculated, see DESIGN §4), computes DailyPnl, returns counts (valued, skipped with reasons). `GET /api/mtm?valuationDate=` with per-leg rows and totals by commodity.
+- [x] **M2-4 MTM run.** MtmResult entity + migration. `POST /api/mtm/run?valuationDate=` (requires header `X-Job-Key` matching config `Jobs:Key`; 401 otherwise), idempotent per valuation date (later dates are not recalculated, see DESIGN §4), computes DailyPnl, returns counts (valued, skipped with reasons). `GET /api/mtm?valuationDate=` with per-leg rows and totals by commodity.
 
 - [ ] **M2-5 Curve, position and MTM UI.** Pages: curve upload (show row errors), position grid, MTM results with totals and a date picker.
 

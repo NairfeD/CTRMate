@@ -1,6 +1,7 @@
 using CTRMate.Domain.Curves;
 using CTRMate.Domain.Deals;
 using CTRMate.Domain.MasterData;
+using CTRMate.Domain.Risk;
 using Microsoft.EntityFrameworkCore;
 
 namespace CTRMate.Infrastructure.Persistence;
@@ -16,6 +17,8 @@ public class CtrmDbContext(DbContextOptions<CtrmDbContext> options) : DbContext(
     public DbSet<Deal> Deals => Set<Deal>();
 
     public DbSet<CurvePoint> CurvePoints => Set<CurvePoint>();
+
+    public DbSet<MtmResult> MtmResults => Set<MtmResult>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
