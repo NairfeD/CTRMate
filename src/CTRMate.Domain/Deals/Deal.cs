@@ -92,21 +92,7 @@ public sealed class Deal
         string createdBy,
         DateTimeOffset createdAt)
     {
-        if (!Enum.IsDefined(buySell))
-        {
-            throw new DomainException("Buy/sell is not valid.");
-        }
-
-        if (!Enum.IsDefined(dealType))
-        {
-            throw new DomainException("Deal type is not valid.");
-        }
-
-        if (monthlyVolume <= 0)
-        {
-            throw new DomainException("Volume must be greater than zero.");
-        }
-
+        ValidateTerms(buySell, dealType, monthlyVolume);
         var months = DeliveryMonth.Range(deliveryStart, deliveryEnd);
 
         var deal = new Deal(
@@ -122,7 +108,99 @@ public sealed class Deal
             createdAt);
 
         deal._legs.AddRange(months.Select(month => new DealLeg(month, monthlyVolume)));
+        deal._audits.Add(new DealAudit(DealAuditAction.Created, null, DealStatus.Draft, deal.CreatedBy, createdAt));
 
         return deal;
+    }
+
+    /// <summary>Changes the terms of a Draft deal and regenerates its legs.</summary>
+    /// <exception cref="DomainException">The deal is not Draft, or a deal rule is broken.</exception>
+    public void Edit(
+        DateOnly tradeDate,
+        int counterpartyId,
+        int commodityId,
+        int locationId,
+        BuySell buySell,
+        DealType dealType,
+        decimal price,
+        decimal monthlyVolume,
+        DateOnly deliveryStart,
+        DateOnly deliveryEnd,
+        string changedBy,
+        DateTimeOffset changedAt)
+    {
+        if (Status != DealStatus.Draft)
+        {
+            throw new DomainException($"Only Draft deals can be edited. This deal is {Status}.");
+        }
+
+        ValidateTerms(buySell, dealType, monthlyVolume);
+        var months = DeliveryMonth.Range(deliveryStart, deliveryEnd);
+        var user = Guard.NotBlank(changedBy, nameof(changedBy));
+
+        TradeDate = tradeDate;
+        CounterpartyId = counterpartyId;
+        CommodityId = commodityId;
+        LocationId = locationId;
+        BuySell = buySell;
+        DealType = dealType;
+        Price = price;
+
+        _legs.Clear();
+        _legs.AddRange(months.Select(month => new DealLeg(month, monthlyVolume)));
+        _audits.Add(new DealAudit(DealAuditAction.Edited, Status, Status, user, changedAt));
+    }
+
+    /// <summary>Draft to Validated.</summary>
+    public void Validate(string changedBy, DateTimeOffset changedAt, string? note = null) =>
+        MoveTo(DealStatus.Validated, changedBy, changedAt, note);
+
+    /// <summary>Validated to Confirmed.</summary>
+    public void Confirm(string changedBy, DateTimeOffset changedAt, string? note = null) =>
+        MoveTo(DealStatus.Confirmed, changedBy, changedAt, note);
+
+    /// <summary>Draft or Validated to Cancelled.</summary>
+    public void Cancel(string changedBy, DateTimeOffset changedAt, string? note = null) =>
+        MoveTo(DealStatus.Cancelled, changedBy, changedAt, note);
+
+    /// <summary>Returns whether the lifecycle allows moving from <paramref name="from"/> to <paramref name="to"/>.</summary>
+    public static bool CanMove(DealStatus from, DealStatus to) => (from, to) switch
+    {
+        (DealStatus.Draft, DealStatus.Validated) => true,
+        (DealStatus.Validated, DealStatus.Confirmed) => true,
+        (DealStatus.Draft, DealStatus.Cancelled) => true,
+        (DealStatus.Validated, DealStatus.Cancelled) => true,
+        _ => false,
+    };
+
+    private void MoveTo(DealStatus target, string changedBy, DateTimeOffset changedAt, string? note)
+    {
+        if (!CanMove(Status, target))
+        {
+            throw new InvalidDealTransitionException(Status, target);
+        }
+
+        var user = Guard.NotBlank(changedBy, nameof(changedBy));
+        var old = Status;
+        Status = target;
+        _audits.Add(new DealAudit(DealAuditAction.StatusChanged, old, target, user, changedAt, note));
+    }
+
+    private static void ValidateTerms(BuySell buySell, DealType dealType, decimal monthlyVolume)
+    {
+        if (!Enum.IsDefined(buySell))
+        {
+            throw new DomainException("Buy/sell is not valid.");
+        }
+
+        if (!Enum.IsDefined(dealType))
+        {
+            throw new DomainException("Deal type is not valid.");
+        }
+
+        if (monthlyVolume <= 0)
+        {
+            throw new DomainException("Volume must be greater than zero.");
+        }
     }
 }
