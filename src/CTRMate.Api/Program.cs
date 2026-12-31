@@ -6,7 +6,9 @@ builder.Services.AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
 
+await app.Services.MigrateAndSeedIfEnabledAsync(app.Configuration);
+
 app.MapGet("/", () => "CTRMate API");
 app.MapHealthChecks("/health");
 
-app.Run();
+await app.RunAsync();

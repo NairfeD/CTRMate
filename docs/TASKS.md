@@ -27,7 +27,7 @@ Tick `[x]` when done. Rules: `AGENTS.md`. Specs: `docs/DESIGN.md`.
 
 - [x] **M1-2 Lifecycle rules.** Transition methods on Deal (`Validate`, `Confirm`, `Cancel`) enforcing the table in DESIGN §4, editing allowed only in Draft, create, edit and each transition return/create an audit entry. Unit tests for every allowed and every forbidden transition, and for the audit entries.
 
-- [ ] **M1-3 Persistence + seed.** EF configurations (keys, unique indexes, decimal precision 18,4 for price and volume, RowVersion), migration, and seed data: 3 counterparties, PWR and NG commodities, 2 locations each (NORTH-PWR, SOUTH-PWR, GULF-GAS, WEST-GAS), 5 sample deals in mixed statuses. Fictional names only.
+- [x] **M1-3 Persistence + seed.** EF configurations (keys, unique indexes, decimal precision 18,4 for price and volume, RowVersion), migration, and seed data: 3 counterparties, PWR and NG commodities, 2 locations each (NORTH-PWR, SOUTH-PWR, GULF-GAS, WEST-GAS), 5 sample deals in mixed statuses. Fictional names only.
 
 - [ ] **M1-4 Deal API.** Endpoints from DESIGN §5 for master data and deals (list, get, create, edit, validate, confirm, cancel). Request validation, Problem Details on errors, 409 on illegal transitions. Add `ICurrentUser`, returning `demo-user` from configuration, for `CreatedBy`/`ChangedBy`. Application-layer tests for create and transitions.
 
