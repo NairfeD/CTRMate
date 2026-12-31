@@ -1,3 +1,4 @@
+using CTRMate.Domain.Curves;
 using CTRMate.Domain.Deals;
 using CTRMate.Domain.MasterData;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +14,8 @@ public class CtrmDbContext(DbContextOptions<CtrmDbContext> options) : DbContext(
     public DbSet<Location> Locations => Set<Location>();
 
     public DbSet<Deal> Deals => Set<Deal>();
+
+    public DbSet<CurvePoint> CurvePoints => Set<CurvePoint>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

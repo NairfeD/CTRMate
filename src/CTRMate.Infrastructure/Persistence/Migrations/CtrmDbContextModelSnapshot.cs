@@ -22,6 +22,42 @@ namespace CTRMate.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("CTRMate.Domain.Curves.CurvePoint", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CommodityId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("CurveDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("DeliveryMonth")
+                        .HasColumnType("date");
+
+                    b.Property<int>("LocationId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CommodityId");
+
+                    b.HasIndex("LocationId");
+
+                    b.HasIndex("CurveDate", "CommodityId", "LocationId", "DeliveryMonth")
+                        .IsUnique();
+
+                    b.ToTable("CurvePoints", (string)null);
+                });
+
             modelBuilder.Entity("CTRMate.Domain.Deals.Deal", b =>
                 {
                     b.Property<int>("Id")
@@ -260,6 +296,21 @@ namespace CTRMate.Infrastructure.Persistence.Migrations
                     b.HasIndex("CommodityId");
 
                     b.ToTable("Locations", (string)null);
+                });
+
+            modelBuilder.Entity("CTRMate.Domain.Curves.CurvePoint", b =>
+                {
+                    b.HasOne("CTRMate.Domain.MasterData.Commodity", null)
+                        .WithMany()
+                        .HasForeignKey("CommodityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CTRMate.Domain.MasterData.Location", null)
+                        .WithMany()
+                        .HasForeignKey("LocationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CTRMate.Domain.Deals.Deal", b =>

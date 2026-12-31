@@ -1,3 +1,4 @@
+using CTRMate.Domain.Curves;
 using CTRMate.Domain.Deals;
 using CTRMate.Domain.MasterData;
 using Microsoft.EntityFrameworkCore;
@@ -74,6 +75,38 @@ public static class DemoSeeder
         deals[3].Cancel(SeedUser, at.AddDays(-2), "Entered twice");
 
         db.Deals.AddRange(deals);
+        db.CurvePoints.AddRange(DemoCurves(today, month1, [northPwr, southPwr, gulfGas, westGas]));
         await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>The curve dates the seed creates: the three days before <paramref name="today"/>, oldest first.</summary>
+    public static IReadOnlyList<DateOnly> SeedCurveDates(DateOnly today) => [today.AddDays(-3), today.AddDays(-2), today.AddDays(-1)];
+
+    private static IEnumerable<CurvePoint> DemoCurves(DateOnly today, DateOnly month1, IReadOnlyList<Location> locations)
+    {
+        // Base price per hub, a winter/summer shape and a small move per curve date, so MTM changes from day to day.
+        var basePrice = new Dictionary<string, decimal>
+        {
+            ["NORTH-PWR"] = 55m,
+            ["SOUTH-PWR"] = 60m,
+            ["GULF-GAS"] = 3.2m,
+            ["WEST-GAS"] = 3.4m,
+        };
+        decimal[] moves = [0m, 0.015m, -0.01m];
+        var dates = SeedCurveDates(today);
+
+        for (var d = 0; d < dates.Count; d++)
+        {
+            foreach (var location in locations)
+            {
+                for (var m = 0; m < 12; m++)
+                {
+                    var month = month1.AddMonths(m);
+                    var season = (decimal)Math.Cos((month.Month - 1) / 12.0 * 2 * Math.PI) * 0.1m;
+                    var price = Math.Round(basePrice[location.Code] * (1 + season) * (1 + moves[d]), 4);
+                    yield return new CurvePoint(dates[d], location.CommodityId, location.Id, month, price);
+                }
+            }
+        }
     }
 }

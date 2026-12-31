@@ -22,6 +22,7 @@ public static class DependencyInjection
         services.AddHealthChecks().AddDbContextCheck<CtrmDbContext>("database");
         services.AddScoped<IDealRepository, DealRepository>();
         services.AddScoped<IMasterDataRepository, MasterDataRepository>();
+        services.AddScoped<ICurveRepository, CurveRepository>();
         services.AddSingleton<IClock, SystemClock>();
 
         return services;
