@@ -1,4 +1,6 @@
+using CTRMate.Application.Abstractions;
 using CTRMate.Infrastructure.Persistence;
+using CTRMate.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,6 +20,9 @@ public static class DependencyInjection
 
         services.AddDbContext<CtrmDbContext>(options => options.UseSqlServer(connectionString));
         services.AddHealthChecks().AddDbContextCheck<CtrmDbContext>("database");
+        services.AddScoped<IDealRepository, DealRepository>();
+        services.AddScoped<IMasterDataRepository, MasterDataRepository>();
+        services.AddSingleton<IClock, SystemClock>();
 
         return services;
     }
