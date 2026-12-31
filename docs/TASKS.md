@@ -23,7 +23,7 @@ Tick `[x]` when done. Rules: `AGENTS.md`. Specs: `docs/DESIGN.md`.
 
 ## M1 — Deal capture
 
-- [ ] **M1-1 Domain model.** Entities and enums in Domain: Counterparty, Commodity, Location, Deal, DealLeg, DealAudit, `BuySell`, `DealType`, `DealStatus`. Deal factory that generates one DealLeg per month from a delivery period. One monthly volume applies to every leg. Volume must be > 0; negative prices are allowed. Unit tests for leg generation (e.g. Feb–Apr 2027 = 3 legs, first day of month) and for these rules.
+- [x] **M1-1 Domain model.** Entities and enums in Domain: Counterparty, Commodity, Location, Deal, DealLeg, DealAudit, `BuySell`, `DealType`, `DealStatus`. Deal factory that generates one DealLeg per month from a delivery period. One monthly volume applies to every leg. Volume must be > 0; negative prices are allowed. Unit tests for leg generation (e.g. Feb–Apr 2027 = 3 legs, first day of month) and for these rules.
 
 - [ ] **M1-2 Lifecycle rules.** Transition methods on Deal (`Validate`, `Confirm`, `Cancel`) enforcing the table in DESIGN §4, editing allowed only in Draft, create, edit and each transition return/create an audit entry. Unit tests for every allowed and every forbidden transition, and for the audit entries.
 
