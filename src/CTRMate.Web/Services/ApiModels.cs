@@ -79,3 +79,32 @@ public sealed record DealInput(
     DateOnly DeliveryEnd);
 
 public sealed record ProblemDto(string? Title, string? Detail, int? Status, Dictionary<string, string[]>? Errors);
+
+public sealed record CurvePointDto(DateOnly CurveDate, string Commodity, string Location, DateOnly DeliveryMonth, decimal Price);
+
+public sealed record CurveUploadResult(int PointsImported, int GroupsReplaced, IReadOnlyList<DateOnly> CurveDates);
+
+public sealed record PositionRowDto(string Commodity, string Location, string Unit, DateOnly DeliveryMonth, decimal NetVolume);
+
+public sealed record PositionReportDto(DateOnly AsOf, IReadOnlyList<PositionRowDto> Rows);
+
+public sealed record MtmRowDto(
+    string DealNo,
+    int DealId,
+    string Commodity,
+    string Location,
+    DateOnly DeliveryMonth,
+    decimal Volume,
+    decimal DealPrice,
+    DateOnly CurveDate,
+    decimal CurvePrice,
+    decimal Mtm,
+    decimal DailyPnl);
+
+public sealed record MtmTotalDto(string Commodity, string Currency, decimal Mtm, decimal DailyPnl);
+
+public sealed record MtmReportDto(
+    DateOnly? ValuationDate,
+    IReadOnlyList<DateOnly> AvailableDates,
+    IReadOnlyList<MtmRowDto> Rows,
+    IReadOnlyList<MtmTotalDto> Totals);

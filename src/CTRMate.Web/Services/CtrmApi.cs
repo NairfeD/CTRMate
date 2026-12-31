@@ -60,6 +60,38 @@ public sealed class CtrmApi(HttpClient http)
         return SendAsync(HttpMethod.Post, $"api/deals/{id}/{action}", new { note });
     }
 
+    public Task<List<CurvePointDto>> CurvesAsync(DateOnly? curveDate, string? commodity)
+    {
+        var query = new List<string>();
+        if (curveDate is not null)
+        {
+            query.Add($"curveDate={curveDate:yyyy-MM-dd}");
+        }
+
+        if (!string.IsNullOrEmpty(commodity))
+        {
+            query.Add($"commodity={Uri.EscapeDataString(commodity)}");
+        }
+
+        return GetAsync<List<CurvePointDto>>("api/curves" + (query.Count > 0 ? "?" + string.Join("&", query) : ""));
+    }
+
+    public async Task<CurveUploadResult> UploadCurveAsync(Stream file, string fileName)
+    {
+        using var content = new MultipartFormDataContent();
+        var stream = new StreamContent(file);
+        stream.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("text/csv");
+        content.Add(stream, "file", fileName);
+        using var response = await http.PostAsync("api/curves/upload", content);
+        return await ReadAsync<CurveUploadResult>(response);
+    }
+
+    public Task<PositionReportDto> PositionsAsync(DateOnly? asOf) =>
+        GetAsync<PositionReportDto>("api/positions" + (asOf is null ? "" : $"?asOf={asOf:yyyy-MM-dd}"));
+
+    public Task<MtmReportDto> MtmAsync(DateOnly? valuationDate) =>
+        GetAsync<MtmReportDto>("api/mtm" + (valuationDate is null ? "" : $"?valuationDate={valuationDate:yyyy-MM-dd}"));
+
     private async Task<T> GetAsync<T>(string url)
     {
         using var response = await http.GetAsync(url);

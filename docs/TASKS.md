@@ -43,7 +43,7 @@ Tick `[x]` when done. Rules: `AGENTS.md`. Specs: `docs/DESIGN.md`.
 
 - [x] **M2-4 MTM run.** MtmResult entity + migration. `POST /api/mtm/run?valuationDate=` (requires header `X-Job-Key` matching config `Jobs:Key`; 401 otherwise), idempotent per valuation date (later dates are not recalculated, see DESIGN §4), computes DailyPnl, returns counts (valued, skipped with reasons). `GET /api/mtm?valuationDate=` with per-leg rows and totals by commodity.
 
-- [ ] **M2-5 Curve, position and MTM UI.** Pages: curve upload (show row errors), position grid, MTM results with totals and a date picker.
+- [x] **M2-5 Curve, position and MTM UI.** Pages: curve upload (show row errors), position grid, MTM results with totals and a date picker.
 
 ## M3 — Demo live
 
