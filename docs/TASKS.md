@@ -19,7 +19,7 @@ Tick `[x]` when done. Rules: `AGENTS.md`. Specs: `docs/DESIGN.md`.
 - [x] **M0-4 CI.** GitHub Actions workflow `ci.yml`: on push and pull request, setup .NET 10, restore, build, test.
   Done when: the workflow is green on GitHub.
 
-- [ ] **M0-5 README skeleton.** Title, one-line description, tech stack, "how to run in Codespaces", disclaimer that all data is fictional and this is not affiliated with any vendor.
+- [x] **M0-5 README skeleton.** Title, one-line description, tech stack, "how to run in Codespaces", disclaimer that all data is fictional and this is not affiliated with any vendor.
 
 ## M1 — Deal capture
 
