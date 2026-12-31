@@ -1,3 +1,4 @@
+using CTRMate.Application;
 using CTRMate.Application.Abstractions;
 using CTRMate.Application.Risk;
 
@@ -23,6 +24,12 @@ internal static class RiskEndpoints
             var date = valuationDate ?? DateOnly.FromDateTime(clock.UtcNow.UtcDateTime);
             return Results.Ok(await s.RunAsync(date, ct));
         });
+
+        app.MapPost("/api/admin/reset-demo", async (HttpRequest request, IConfiguration config, DemoResetService s, CancellationToken ct) =>
+            JobKey.IsValid(request, config)
+                ? Results.Ok(await s.ResetAsync(ct))
+                : Results.Problem($"A valid {JobKey.Header} header is required.", statusCode: StatusCodes.Status401Unauthorized))
+            .WithTags("Admin");
 
         mtm.MapGet("/", async (DateOnly? valuationDate, MtmService s, CancellationToken ct) =>
             Results.Ok(await s.GetAsync(valuationDate, ct)));

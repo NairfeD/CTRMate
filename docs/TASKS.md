@@ -47,17 +47,17 @@ Tick `[x]` when done. Rules: `AGENTS.md`. Specs: `docs/DESIGN.md`.
 
 ## M3 — Demo live
 
-- [ ] **M3-1 Deploy API.** Publish the Api to MonsterASP free hosting. Connection string and job key set in MonsterASP settings, never in the repo. CORS allows the GitHub Pages origin only. Add basic rate limiting. Run migrations + seed on the demo DB. Document the deploy steps in `docs/DEPLOY.md` (manual steps are fine if automatic deploy is not available on the free plan).
+- [x] **M3-1 Deploy API.** Publish the Api to MonsterASP free hosting. Connection string and job key set in MonsterASP settings, never in the repo. CORS allows the GitHub Pages origin only. Add basic rate limiting. Run migrations + seed on the demo DB. Document the deploy steps in `docs/DEPLOY.md` (manual steps are fine if automatic deploy is not available on the free plan).
 
-- [ ] **M3-2 Deploy Web.** Workflow `pages.yml` publishing CTRMate.Web to GitHub Pages: correct `<base href>` for the repo path, `404.html` fallback for client-side routing, `.nojekyll`. Show a banner: "Demo data resets daily".
+- [x] **M3-2 Deploy Web.** Workflow `pages.yml` publishing CTRMate.Web to GitHub Pages: correct `<base href>` for the repo path, `404.html` fallback for client-side routing, `.nojekyll`. Show a banner: "Demo data resets daily".
 
-- [ ] **M3-3 Daily MTM cron.** Workflow `mtm-daily.yml` daily at 23:00 UTC (plus manual `workflow_dispatch`) calling `POST /api/mtm/run` for the current UTC date with `X-Job-Key` from GitHub Secrets. Fail the workflow if the API returns an error.
+- [x] **M3-3 Daily MTM cron.** Workflow `mtm-daily.yml` daily at 23:00 UTC (plus manual `workflow_dispatch`) calling `POST /api/mtm/run` for the current UTC date with `X-Job-Key` from GitHub Secrets. Fail the workflow if the API returns an error.
 
-- [ ] **M3-4 Nightly demo reset.** Reset the demo DB to seed data every night.
+- [x] **M3-4 Nightly demo reset.** Reset the demo DB to seed data every night.
   After the reset, rerun MTM for the seeded curve dates in ascending order, then for the current UTC date, so MTM history and DailyPnl are rebuilt.
   Decide before starting: how the reset is triggered.
 
-- [ ] **M3-5 README polish.** Live demo link, screenshots/GIF, architecture diagram (Mermaid), short domain explainer (deal -> legs -> position -> MTM), "what a full CTRM also does", how to run locally/in Codespaces.
+- [x] **M3-5 README polish.** Live demo link, screenshots/GIF, architecture diagram (Mermaid), short domain explainer (deal -> legs -> position -> MTM), "what a full CTRM also does", how to run locally/in Codespaces.
 
 ## M4 — Later (do not start yet)
 

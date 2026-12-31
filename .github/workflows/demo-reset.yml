@@ -1,0 +1,29 @@
+name: Nightly demo reset
+
+# Runs before Daily MTM. Reloads the seed data and rebuilds MTM history.
+on:
+  schedule:
+    - cron: "30 22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      API_BASE_URL: ${{ vars.API_BASE_URL }}
+      JOB_KEY: ${{ secrets.CTRMATE_JOB_KEY }}
+    steps:
+      - name: Reset demo data
+        run: |
+          if [ -z "$API_BASE_URL" ] || [ -z "$JOB_KEY" ]; then
+            echo "::error::Set variable API_BASE_URL and secret CTRMATE_JOB_KEY first (docs/DEPLOY.md)."
+            exit 1
+          fi
+          curl --fail-with-body -sS --retry 3 --retry-delay 20 --retry-all-errors --max-time 180 \
+            -X POST -H "X-Job-Key: $JOB_KEY" \
+            "${API_BASE_URL%/}/api/admin/reset-demo"
+          echo

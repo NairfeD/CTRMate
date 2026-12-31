@@ -1,6 +1,8 @@
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using CTRMate.Api;
 using CTRMate.Api.Endpoints;
+using CTRMate.Application;
 using CTRMate.Application.Abstractions;
 using CTRMate.Application.Curves;
 using CTRMate.Application.Deals;
@@ -16,6 +18,21 @@ builder.Services.AddScoped<MasterDataService>();
 builder.Services.AddScoped<CurveService>();
 builder.Services.AddScoped<PositionService>();
 builder.Services.AddScoped<MtmService>();
+builder.Services.AddScoped<DemoResetService>();
+
+// Public demo without login: limit each client IP (reads 120/min, writes 20/min).
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
+    {
+        var ip = ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var isWrite = !HttpMethods.IsGet(ctx.Request.Method) && !HttpMethods.IsHead(ctx.Request.Method) && !HttpMethods.IsOptions(ctx.Request.Method);
+        return RateLimitPartition.GetFixedWindowLimiter(
+            (isWrite ? "w:" : "r:") + ip,
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = isWrite ? 20 : 120, Window = TimeSpan.FromMinutes(1) });
+    });
+});
 builder.Services.AddSingleton<ICurrentUser, ConfigCurrentUser>();
 builder.Services.AddProblemDetails();
 builder.Services.Configure<RouteHandlerOptions>(o => o.ThrowOnBadRequest = false);
@@ -28,6 +45,7 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseCors();
+app.UseRateLimiter();
 
 await app.Services.MigrateAndSeedIfEnabledAsync(app.Configuration);
 

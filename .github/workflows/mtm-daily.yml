@@ -1,0 +1,29 @@
+name: Daily MTM
+
+on:
+  schedule:
+    - cron: "0 23 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      API_BASE_URL: ${{ vars.API_BASE_URL }}
+      JOB_KEY: ${{ secrets.CTRMATE_JOB_KEY }}
+    steps:
+      - name: Run MTM for today (UTC)
+        run: |
+          if [ -z "$API_BASE_URL" ] || [ -z "$JOB_KEY" ]; then
+            echo "::error::Set variable API_BASE_URL and secret CTRMATE_JOB_KEY first (docs/DEPLOY.md)."
+            exit 1
+          fi
+          TODAY=$(date -u +%F)
+          curl --fail-with-body -sS --retry 3 --retry-delay 20 --retry-all-errors --max-time 120 \
+            -X POST -H "X-Job-Key: $JOB_KEY" \
+            "${API_BASE_URL%/}/api/mtm/run?valuationDate=$TODAY"
+          echo

@@ -4,7 +4,15 @@ A small, open-source CTRM (Commodity Trading and Risk Management) demo: capture 
 
 [![CI](https://github.com/NairfeD/CTRMate/actions/workflows/ci.yml/badge.svg)](https://github.com/NairfeD/CTRMate/actions/workflows/ci.yml)
 
-> **Status:** work in progress. See [`docs/TASKS.md`](docs/TASKS.md) for what is done and what is next.
+**Live demo:** https://nairfed.github.io/CTRMate/ (data is fictional and resets every night)
+
+> **Status:** v1 feature-complete. See [`docs/TASKS.md`](docs/TASKS.md) and [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
+| Deals | Deal detail + audit |
+|---|---|
+| ![Deal list](docs/images/list.png) | ![Deal detail](docs/images/detail.png) |
+| **Positions** | **Mark-to-market** |
+| ![Positions](docs/images/positions.png) | ![MTM](docs/images/mtm.png) |
 
 ## What it does (v1 scope)
 
@@ -15,6 +23,37 @@ A small, open-source CTRM (Commodity Trading and Risk Management) demo: capture 
 - **Daily MTM:** mark-to-market valuation per deal leg, with daily P&L change.
 
 Details: [`docs/DESIGN.md`](docs/DESIGN.md).
+
+## How the numbers flow
+
+1. A **deal** says: buy or sell, which commodity, where (hub), how much per month, at what price, for which months.
+2. It is split into **legs**, one per delivery month. A Feb–Apr deal has 3 legs.
+3. **Position** adds up the live legs (Validated or Confirmed): buys count +, sells count −, per commodity, hub and month.
+4. **MTM** compares each leg with today's forward curve: `(curve price − deal price) × volume × (+1 buy / −1 sell)`.
+   **Daily P&L** is today's MTM minus yesterday's.
+
+Example: buy 10 MW at 50, curve 55 → MTM = (55 − 50) × 10 × 1 = **+50**.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  U[Browser] --> W[Blazor WASM<br/>GitHub Pages]
+  W -- HTTPS JSON --> A[ASP.NET Core API<br/>MonsterASP]
+  A --> D[(SQL Server)]
+  G[GitHub Actions cron] -- X-Job-Key --> A
+  subgraph API
+    A --> App[Application<br/>services]
+    App --> Dom[Domain<br/>rules]
+    App --> Inf[Infrastructure<br/>EF Core]
+  end
+```
+
+## What a full CTRM also does (out of scope here)
+
+Scheduling and nominations, settlement and invoicing, credit limits, VaR and other risk measures,
+options and complex pricing (index, formula), exchange and broker connectivity, regulatory reporting,
+and user roles with approvals.
 
 ## Tech stack
 
@@ -50,11 +89,11 @@ tests/
    ```bash
    dotnet build
    dotnet test
-   dotnet ef database update -p src/CTRMate.Infrastructure -s src/CTRMate.Api
-   dotnet run --project src/CTRMate.Api
+   dotnet run --project src/CTRMate.Api        # migrates and seeds demo data in Development
+   dotnet run --project src/CTRMate.Web        # in a second terminal
    ```
 
-4. Open the forwarded API port and go to `/health`. It returns `Healthy` when the database is reachable.
+4. Open the forwarded Web port (5181). The API runs on 5080; `/health` returns `Healthy` when the database is reachable.
 
 The connection string comes from the `ConnectionStrings__Ctrm` environment variable set by the dev container. Never put real connection strings in `appsettings.json`.
 

@@ -24,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<IMasterDataRepository, MasterDataRepository>();
         services.AddScoped<ICurveRepository, CurveRepository>();
         services.AddScoped<IMtmRepository, MtmRepository>();
+        services.AddScoped<IDemoData, DemoData>();
         services.AddSingleton<IClock, SystemClock>();
 
         return services;

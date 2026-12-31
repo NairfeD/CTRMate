@@ -1,0 +1,66 @@
+name: Deploy Web to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/CTRMate.Web/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      API_BASE_URL: ${{ vars.API_BASE_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Check API address
+        run: |
+          if [ -z "$API_BASE_URL" ]; then
+            echo "::error::Set the repository variable API_BASE_URL (Settings > Secrets and variables > Actions > Variables), e.g. https://ctrmate.runasp.net/"
+            exit 1
+          fi
+
+      - name: Publish
+        run: dotnet publish src/CTRMate.Web -c Release -o out
+
+      - name: Prepare for GitHub Pages
+        working-directory: out/wwwroot
+        run: |
+          REPO="${GITHUB_REPOSITORY#*/}"
+          sed -i "s|<base href=\"/\" />|<base href=\"/${REPO}/\" />|" index.html
+          grep -q "<base href=\"/${REPO}/\" />" index.html
+          rm -f index.html.br index.html.gz appsettings.json.br appsettings.json.gz
+          printf '{\n  "ApiBaseUrl": "%s"\n}\n' "$API_BASE_URL" > appsettings.json
+          cp index.html 404.html
+          touch .nojekyll
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: out/wwwroot
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
