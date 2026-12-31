@@ -2,6 +2,31 @@
 
 <PageTitle>CTRMate</PageTitle>
 
-<h1>CTRMate</h1>
+<MudText Typo="Typo.h4" GutterBottom="true">CTRMate</MudText>
+<MudText Class="mb-6">
+    A lightweight commodity trading and risk management (CTRM) demo for power and natural gas.
+    Capture forward deals, follow their lifecycle and see how each deal is split into monthly delivery legs.
+</MudText>
 
-<p>Commodity trading and risk management demo.</p>
+<MudGrid>
+    <MudItem xs="12" md="4">
+        <MudPaper Class="pa-4" Elevation="1">
+            <MudText Typo="Typo.h6">1. Capture</MudText>
+            <MudText Typo="Typo.body2">Enter a fixed-price deal for a delivery period. CTRMate creates one leg per month.</MudText>
+        </MudPaper>
+    </MudItem>
+    <MudItem xs="12" md="4">
+        <MudPaper Class="pa-4" Elevation="1">
+            <MudText Typo="Typo.h6">2. Validate and confirm</MudText>
+            <MudText Typo="Typo.body2">Draft, Validated, Confirmed or Cancelled. Every change is written to the audit trail.</MudText>
+        </MudPaper>
+    </MudItem>
+    <MudItem xs="12" md="4">
+        <MudPaper Class="pa-4" Elevation="1">
+            <MudText Typo="Typo.h6">3. Value</MudText>
+            <MudText Typo="Typo.body2">Positions and daily mark-to-market against a forward curve.</MudText>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+<MudButton Class="mt-6" Variant="Variant.Filled" Color="Color.Primary" Href="deals">Open deals</MudButton>

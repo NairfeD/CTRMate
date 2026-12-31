@@ -1,0 +1,148 @@
+@page "/deals/{Id:int}"
+@inject CtrmApi Api
+@inject ISnackbar Snackbar
+
+<PageTitle>@(_deal?.DealNo ?? "Deal") · CTRMate</PageTitle>
+
+<MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack" Href="deals" Class="mb-2">All deals</MudButton>
+
+@if (_deal is null)
+{
+    <MudProgressLinear Indeterminate="true" />
+}
+else
+{
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4" Wrap="Wrap.Wrap">
+        <MudText Typo="Typo.h4">@_deal.DealNo</MudText>
+        <StatusChip Status="_deal.Status" />
+        <MudSpacer />
+        @if (_deal.Status == DealStatus.Draft)
+        {
+            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit" Href="@($"deals/{_deal.Id}/edit")">Edit</MudButton>
+        }
+        @foreach (var target in _deal.AllowedTransitions)
+        {
+            <MudButton Variant="Variant.Filled" Color="@(target == DealStatus.Cancelled ? Color.Error : Color.Primary)" Disabled="_busy" OnClick="() => MoveAsync(target)">@ActionLabel(target)</MudButton>
+        }
+    </MudStack>
+
+    @if (_deal.AllowedTransitions.Count > 0)
+    {
+        <MudTextField @bind-Value="_note" Label="Note for the audit trail (optional)" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-4" Style="max-width:600px" />
+    }
+
+    <MudGrid>
+        <MudItem xs="12" md="5">
+            <MudPaper Class="pa-4" Elevation="1">
+                <MudText Typo="Typo.h6" Class="mb-2">Terms</MudText>
+                <MudSimpleTable Dense="true" Elevation="0">
+                    <tbody>
+                        <tr><td>Trade date</td><td>@_deal.TradeDate.ToString("yyyy-MM-dd")</td></tr>
+                        <tr><td>Counterparty</td><td>@_counterparty</td></tr>
+                        <tr><td>Commodity</td><td>@_commodity?.Code - @_commodity?.Name</td></tr>
+                        <tr><td>Location</td><td>@_location</td></tr>
+                        <tr><td>Side</td><td>@_deal.BuySell</td></tr>
+                        <tr><td>Type</td><td>@_deal.DealType</td></tr>
+                        <tr><td>Price</td><td>@_deal.Price.ToString("N4") @_commodity?.Currency/@_commodity?.Unit</td></tr>
+                        <tr><td>Total volume</td><td>@_deal.Legs.Sum(l => l.Volume).ToString("N0") @_commodity?.Unit</td></tr>
+                        <tr><td>Created</td><td>@_deal.CreatedBy, @_deal.CreatedAt.ToString("yyyy-MM-dd HH:mm") UTC</td></tr>
+                    </tbody>
+                </MudSimpleTable>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="7">
+            <MudPaper Class="pa-4" Elevation="1">
+                <MudText Typo="Typo.h6" Class="mb-2">Delivery legs</MudText>
+                <MudTable Items="_deal.Legs" Dense="true" Elevation="0">
+                    <HeaderContent>
+                        <MudTh>Delivery month</MudTh>
+                        <MudTh Style="text-align:right">Volume (@_commodity?.Unit)</MudTh>
+                        <MudTh Style="text-align:right">Value (@_commodity?.Currency)</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>@context.DeliveryMonth.ToString("MMM yyyy")</MudTd>
+                        <MudTd Style="text-align:right">@context.Volume.ToString("N0")</MudTd>
+                        <MudTd Style="text-align:right">@((context.Volume * _deal.Price).ToString("N2"))</MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12">
+            <MudPaper Class="pa-4" Elevation="1">
+                <MudText Typo="Typo.h6" Class="mb-2">Audit trail</MudText>
+                <MudTimeline TimelinePosition="TimelinePosition.Start">
+                    @foreach (var a in _deal.Audits.Reverse())
+                    {
+                        <MudTimelineItem Size="Size.Small" Color="Color.Primary">
+                            <MudText Typo="Typo.body1">@AuditText(a)</MudText>
+                            <MudText Typo="Typo.caption">@a.ChangedBy · @a.ChangedAt.ToString("yyyy-MM-dd HH:mm") UTC@(string.IsNullOrEmpty(a.Note) ? "" : $" · \"{a.Note}\"")</MudText>
+                        </MudTimelineItem>
+                    }
+                </MudTimeline>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private DealDetailDto? _deal;
+    private CommodityDto? _commodity;
+    private string? _counterparty;
+    private string? _location;
+    private string? _note;
+    private bool _busy;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            var deal = await Api.DealAsync(Id);
+            _commodity = (await Api.CommoditiesAsync()).FirstOrDefault(c => c.Id == deal.CommodityId);
+            _counterparty = (await Api.CounterpartiesAsync()).FirstOrDefault(c => c.Id == deal.CounterpartyId)?.Name;
+            var location = (await Api.LocationsAsync()).FirstOrDefault(l => l.Id == deal.LocationId);
+            _location = location is null ? null : $"{location.Code} - {location.Name}";
+            _deal = deal;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Could not load the deal: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task MoveAsync(DealStatus target)
+    {
+        _busy = true;
+        try
+        {
+            _deal = await Api.MoveDealAsync(Id, target, string.IsNullOrWhiteSpace(_note) ? null : _note);
+            _note = null;
+            Snackbar.Add($"{_deal.DealNo} is now {_deal.Status}.", Severity.Success);
+        }
+        catch (ApiException ex)
+        {
+            Snackbar.Add(ex.FullMessage, Severity.Error);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string ActionLabel(DealStatus target) => target switch
+    {
+        DealStatus.Validated => "Validate",
+        DealStatus.Confirmed => "Confirm",
+        DealStatus.Cancelled => "Cancel deal",
+        _ => target.ToString(),
+    };
+
+    private static string AuditText(DealAuditDto a) => a.Action switch
+    {
+        "Created" => "Created as Draft",
+        "Edited" => "Terms edited",
+        _ => $"{a.OldStatus} → {a.NewStatus}",
+    };
+}

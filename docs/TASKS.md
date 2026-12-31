@@ -31,7 +31,7 @@ Tick `[x]` when done. Rules: `AGENTS.md`. Specs: `docs/DESIGN.md`.
 
 - [x] **M1-4 Deal API.** Endpoints from DESIGN §5 for master data and deals (list, get, create, edit, validate, confirm, cancel). Request validation, Problem Details on errors, 409 on illegal transitions. Add `ICurrentUser`, returning `demo-user` from configuration, for `CreatedBy`/`ChangedBy`. Application-layer tests for create and transitions.
 
-- [ ] **M1-5 Deal UI.** Blazor + MudBlazor: deal list (filter by status and commodity), create/edit form (Draft only), deal detail with legs and audit trail, action buttons that follow the lifecycle. API base URL from configuration.
+- [x] **M1-5 Deal UI.** Blazor + MudBlazor: deal list (filter by status and commodity), create/edit form (Draft only), deal detail with legs and audit trail, action buttons that follow the lifecycle. API base URL from configuration.
 
 ## M2 — Curve, position, MTM
 

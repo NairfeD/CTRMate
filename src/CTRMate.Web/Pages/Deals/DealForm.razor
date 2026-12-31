@@ -1,0 +1,221 @@
+@page "/deals/new"
+@page "/deals/{Id:int}/edit"
+@inject CtrmApi Api
+@inject ISnackbar Snackbar
+@inject NavigationManager Nav
+
+<PageTitle>@(Id is null ? "New deal" : "Edit deal") · CTRMate</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">@(Id is null ? "New deal" : $"Edit {_dealNo}")</MudText>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" />
+}
+else
+{
+    <MudPaper Class="pa-4" Elevation="1" Style="max-width:900px">
+        <MudGrid>
+            <MudItem xs="12" sm="6">
+                <MudDatePicker Label="Trade date" @bind-Date="_tradeDate" DateFormat="yyyy-MM-dd" Required="true" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect T="int" Label="Counterparty" @bind-Value="_counterpartyId" Required="true" Error="@Has("CounterpartyId")" ErrorText="@Err("CounterpartyId")">
+                    @foreach (var c in _counterparties.Where(c => c.IsActive || c.Id == _counterpartyId))
+                    {
+                        <MudSelectItem T="int" Value="c.Id">@c.Name (@c.ShortCode)</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect T="int" Label="Commodity" Value="_commodityId" ValueChanged="OnCommodityChanged" Required="true" Error="@Has("CommodityId")" ErrorText="@Err("CommodityId")">
+                    @foreach (var c in _commodities)
+                    {
+                        <MudSelectItem T="int" Value="c.Id">@c.Code - @c.Name (@c.Unit)</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect T="int" Label="Location" @bind-Value="_locationId" Required="true" Error="@Has("LocationId")" ErrorText="@Err("LocationId")">
+                    @foreach (var l in _locations.Where(l => l.CommodityId == _commodityId))
+                    {
+                        <MudSelectItem T="int" Value="l.Id">@l.Code - @l.Name</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudRadioGroup T="BuySell" @bind-Value="_buySell">
+                    <MudRadio T="BuySell" Value="BuySell.Buy" Color="Color.Success">Buy</MudRadio>
+                    <MudRadio T="BuySell" Value="BuySell.Sell" Color="Color.Error">Sell</MudRadio>
+                </MudRadioGroup>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect T="DealType" Label="Deal type" @bind-Value="_dealType">
+                    <MudSelectItem T="DealType" Value="DealType.Physical">Physical</MudSelectItem>
+                    <MudSelectItem T="DealType" Value="DealType.Financial">Financial</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudNumericField T="decimal" Label="@($"Price ({Currency}/{Unit})")" @bind-Value="_price" Format="0.####" HelperText="Negative prices are allowed" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudNumericField T="decimal" Label="@($"Volume per month ({Unit})")" @bind-Value="_volume" Min="0" Format="0.####" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudDatePicker Label="Delivery from (month)" @bind-Date="_deliveryStart" OpenTo="OpenTo.Month" FixDay="1" DateFormat="yyyy-MM" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudDatePicker Label="Delivery to (month)" @bind-Date="_deliveryEnd" OpenTo="OpenTo.Month" FixDay="1" DateFormat="yyyy-MM" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudText Typo="Typo.body2">@LegsHint</MudText>
+            </MudItem>
+        </MudGrid>
+        <MudStack Row="true" Class="mt-4">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="_saving">@(Id is null ? "Create draft" : "Save")</MudButton>
+            <MudButton Variant="Variant.Text" Href="@(Id is null ? "deals" : $"deals/{Id}")">Cancel</MudButton>
+        </MudStack>
+    </MudPaper>
+}
+
+@code {
+    [Parameter]
+    public int? Id { get; set; }
+
+    private IReadOnlyList<CounterpartyDto> _counterparties = [];
+    private IReadOnlyList<CommodityDto> _commodities = [];
+    private IReadOnlyList<LocationDto> _locations = [];
+    private IReadOnlyDictionary<string, string[]> _errors = new Dictionary<string, string[]>();
+
+    private string? _dealNo;
+    private DateTime? _tradeDate = DateTime.Today;
+    private int _counterpartyId;
+    private int _commodityId;
+    private int _locationId;
+    private BuySell _buySell = BuySell.Buy;
+    private DealType _dealType = DealType.Physical;
+    private decimal _price;
+    private decimal _volume = 100;
+    private DateTime? _deliveryStart = FirstOfMonth(DateTime.Today).AddMonths(1);
+    private DateTime? _deliveryEnd = FirstOfMonth(DateTime.Today).AddMonths(3);
+    private bool _loading = true;
+    private bool _saving;
+
+    private CommodityDto? Commodity => _commodities.FirstOrDefault(c => c.Id == _commodityId);
+
+    private string Unit => Commodity?.Unit ?? "unit";
+
+    private string Currency => Commodity?.Currency ?? "USD";
+
+    private string LegsHint
+    {
+        get
+        {
+            if (_deliveryStart is null || _deliveryEnd is null || _deliveryEnd < _deliveryStart)
+            {
+                return "Pick a delivery period. The end month cannot be before the start month.";
+            }
+
+            var months = (_deliveryEnd.Value.Year - _deliveryStart.Value.Year) * 12 + _deliveryEnd.Value.Month - _deliveryStart.Value.Month + 1;
+            return $"This creates {months} monthly leg(s) of {_volume:0.####} {Unit} each, {months * _volume:0.####} {Unit} in total.";
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _counterparties = await Api.CounterpartiesAsync();
+            _commodities = await Api.CommoditiesAsync();
+            _locations = await Api.LocationsAsync();
+
+            if (Id is { } id)
+            {
+                var deal = await Api.DealAsync(id);
+                if (deal.Status != DealStatus.Draft)
+                {
+                    Snackbar.Add("Only Draft deals can be edited.", Severity.Warning);
+                    Nav.NavigateTo($"deals/{id}");
+                    return;
+                }
+
+                _dealNo = deal.DealNo;
+                _tradeDate = deal.TradeDate.ToDateTime(TimeOnly.MinValue);
+                _counterpartyId = deal.CounterpartyId;
+                _commodityId = deal.CommodityId;
+                _locationId = deal.LocationId;
+                _buySell = deal.BuySell;
+                _dealType = deal.DealType;
+                _price = deal.Price;
+                _volume = deal.Legs.FirstOrDefault()?.Volume ?? 0;
+                _deliveryStart = deal.Legs.Min(l => l.DeliveryMonth).ToDateTime(TimeOnly.MinValue);
+                _deliveryEnd = deal.Legs.Max(l => l.DeliveryMonth).ToDateTime(TimeOnly.MinValue);
+            }
+            else
+            {
+                _counterpartyId = _counterparties.FirstOrDefault(c => c.IsActive)?.Id ?? 0;
+                _commodityId = _commodities.FirstOrDefault()?.Id ?? 0;
+                _locationId = _locations.FirstOrDefault(l => l.CommodityId == _commodityId)?.Id ?? 0;
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Could not load the form: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void OnCommodityChanged(int commodityId)
+    {
+        _commodityId = commodityId;
+        _locationId = _locations.FirstOrDefault(l => l.CommodityId == commodityId)?.Id ?? 0;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_tradeDate is null || _deliveryStart is null || _deliveryEnd is null)
+        {
+            Snackbar.Add("Trade date and delivery period are required.", Severity.Warning);
+            return;
+        }
+
+        var input = new DealInput(
+            DateOnly.FromDateTime(_tradeDate.Value),
+            _counterpartyId,
+            _commodityId,
+            _locationId,
+            _buySell,
+            _dealType,
+            _price,
+            _volume,
+            DateOnly.FromDateTime(_deliveryStart.Value),
+            DateOnly.FromDateTime(_deliveryEnd.Value));
+
+        _saving = true;
+        _errors = new Dictionary<string, string[]>();
+        try
+        {
+            var saved = Id is { } id ? await Api.EditDealAsync(id, input) : await Api.CreateDealAsync(input);
+            Snackbar.Add($"{saved.DealNo} saved with {saved.Legs.Count} leg(s).", Severity.Success);
+            Nav.NavigateTo($"deals/{saved.Id}");
+        }
+        catch (ApiException ex)
+        {
+            _errors = ex.Errors;
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private bool Has(string field) => _errors.ContainsKey(field);
+
+    private string Err(string field) => _errors.TryGetValue(field, out var e) ? string.Join(" ", e) : "";
+
+    private static DateTime FirstOfMonth(DateTime d) => new(d.Year, d.Month, 1);
+}
