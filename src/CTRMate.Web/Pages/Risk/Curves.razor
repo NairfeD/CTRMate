@@ -1,0 +1,180 @@
+@page "/curves"
+@inject CtrmApi Api
+@inject ISnackbar Snackbar
+
+<PageTitle>Forward curve · CTRMate</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-2">Forward curve</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">
+    Upload a CSV with the columns <code>CurveDate,Commodity,Location,DeliveryMonth,Price</code>
+    (dates as yyyy-MM-dd, months as yyyy-MM). Uploading again replaces the prices for the same curve date, commodity and location.
+    <MudLink Href="https://github.com/NairfeD/CTRMate/blob/main/samples/forward-curve-sample.csv" Target="_blank">Sample file</MudLink>
+</MudText>
+
+<MudPaper Class="pa-4 mb-4" Elevation="1">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
+        <MudFileUpload T="IBrowserFile" FilesChanged="UploadAsync" Accept=".csv" MaximumFileCount="1">
+            <CustomContent>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.UploadFile" Disabled="_uploading" OnClick="@context.OpenFilePickerAsync">Upload CSV</MudButton>
+            </CustomContent>
+        </MudFileUpload>
+        @if (_uploading)
+        {
+            <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+        }
+    </MudStack>
+
+    @if (_rowErrors.Count > 0)
+    {
+        <MudAlert Severity="Severity.Error" Class="mt-4">
+            <MudText Typo="Typo.subtitle2">@_uploadMessage</MudText>
+            <ul class="mt-1">
+                @foreach (var e in _rowErrors.Take(50))
+                {
+                    <li><b>@e.Key</b>: @string.Join(" ", e.Value)</li>
+                }
+            </ul>
+            @if (_rowErrors.Count > 50)
+            {
+                <MudText Typo="Typo.caption">...and @(_rowErrors.Count - 50) more.</MudText>
+            }
+        </MudAlert>
+    }
+</MudPaper>
+
+<MudStack Row="true" Spacing="3" Class="mb-4" Justify="Justify.FlexStart">
+    <MudSelect T="DateOnly?" Label="Curve date" Value="_curveDate" ValueChanged="OnDateChanged" Clearable="true" Style="width:220px;flex:0 0 220px" Dense="true">
+        @foreach (var d in _dates)
+        {
+            <MudSelectItem T="DateOnly?" Value="d">@d.ToString("yyyy-MM-dd")</MudSelectItem>
+        }
+    </MudSelect>
+    <MudSelect T="string" Label="Commodity" Value="_commodity" ValueChanged="OnCommodityChanged" Clearable="true" Style="width:220px;flex:0 0 220px" Dense="true">
+        <MudSelectItem T="string" Value="@("PWR")">PWR</MudSelectItem>
+        <MudSelectItem T="string" Value="@("NG")">NG</MudSelectItem>
+    </MudSelect>
+</MudStack>
+
+<MudTable Items="_points" Loading="_loading" Dense="true" Hover="true" Elevation="1" FixedHeader="true" Height="560px">
+    <HeaderContent>
+        <MudTh>Curve date</MudTh>
+        <MudTh>Commodity</MudTh>
+        <MudTh>Location</MudTh>
+        <MudTh>Delivery month</MudTh>
+        <MudTh Style="text-align:right">Price</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd>@context.CurveDate.ToString("yyyy-MM-dd")</MudTd>
+        <MudTd>@context.Commodity</MudTd>
+        <MudTd>@context.Location</MudTd>
+        <MudTd>@context.DeliveryMonth.ToString("MMM yyyy")</MudTd>
+        <MudTd Style="text-align:right">@context.Price.ToString("N4")</MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText>No curve points yet. Upload a CSV to start.</MudText>
+    </NoRecordsContent>
+</MudTable>
+
+@code {
+    private const long MaxBytes = 1024 * 1024;
+
+    private List<CurvePointDto> _points = [];
+    private List<DateOnly> _dates = [];
+    private DateOnly? _curveDate;
+    private string? _commodity;
+    private bool _loading = true;
+    private bool _uploading;
+    private string? _uploadMessage;
+    private IReadOnlyDictionary<string, string[]> _rowErrors = new Dictionary<string, string[]>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDatesAsync();
+        _curveDate = _dates.Count > 0 ? _dates[0] : null;
+        await LoadAsync();
+    }
+
+    private async Task LoadDatesAsync()
+    {
+        try
+        {
+            _dates = (await Api.CurvesAsync(null, null)).Select(p => p.CurveDate).Distinct().OrderDescending().ToList();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Could not load curve dates: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            _points = await Api.CurvesAsync(_curveDate, _commodity);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Could not load the curve: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task OnDateChanged(DateOnly? value)
+    {
+        _curveDate = value;
+        await LoadAsync();
+    }
+
+    private async Task OnCommodityChanged(string? value)
+    {
+        _commodity = value;
+        await LoadAsync();
+    }
+
+    private async Task UploadAsync(IBrowserFile? file)
+    {
+        if (file is null)
+        {
+            return;
+        }
+
+        if (file.Size > MaxBytes)
+        {
+            Snackbar.Add("The file is larger than 1 MB.", Severity.Warning);
+            return;
+        }
+
+        _uploading = true;
+        _rowErrors = new Dictionary<string, string[]>();
+        try
+        {
+            await using var stream = file.OpenReadStream(MaxBytes);
+            using var buffer = new MemoryStream();
+            await stream.CopyToAsync(buffer);
+            buffer.Position = 0;
+
+            var result = await Api.UploadCurveAsync(buffer, file.Name);
+            Snackbar.Add($"Imported {result.PointsImported} prices for {string.Join(", ", result.CurveDates.Select(d => d.ToString("yyyy-MM-dd")))}.", Severity.Success);
+            await LoadDatesAsync();
+            _curveDate = result.CurveDates.Max();
+            await LoadAsync();
+        }
+        catch (ApiException ex)
+        {
+            _uploadMessage = ex.Message;
+            _rowErrors = ex.Errors;
+            if (ex.Errors.Count == 0)
+            {
+                Snackbar.Add(ex.Message, Severity.Error);
+            }
+        }
+        finally
+        {
+            _uploading = false;
+        }
+    }
+}

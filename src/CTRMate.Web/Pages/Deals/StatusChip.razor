@@ -1,0 +1,15 @@
+<MudChip T="string" Size="Size.Small" Color="@ColorFor(Status)" Variant="Variant.Text">@Status</MudChip>
+
+@code {
+    [Parameter, EditorRequired]
+    public DealStatus Status { get; set; }
+
+    private static Color ColorFor(DealStatus status) => status switch
+    {
+        DealStatus.Draft => Color.Default,
+        DealStatus.Validated => Color.Info,
+        DealStatus.Confirmed => Color.Success,
+        DealStatus.Cancelled => Color.Error,
+        _ => Color.Default,
+    };
+}

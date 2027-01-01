@@ -1,0 +1,113 @@
+@page "/mtm"
+@inject CtrmApi Api
+@inject ISnackbar Snackbar
+
+<PageTitle>MTM · CTRMate</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-2">Mark-to-market</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">
+    MTM = (curve price - deal price) x volume x direction, per delivery month. Daily P&amp;L is the change since the previous valuation date.
+    A scheduled job runs the valuation every night (23:00 UTC).
+</MudText>
+
+<MudSelect T="DateOnly?" Label="Valuation date" Value="_date" ValueChanged="OnDateChanged" Style="max-width:220px" Class="mb-4" Dense="true">
+    @foreach (var d in _report?.AvailableDates ?? [])
+    {
+        <MudSelectItem T="DateOnly?" Value="d">@d.ToString("yyyy-MM-dd")</MudSelectItem>
+    }
+</MudSelect>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" />
+}
+else if (_report is null || _report.ValuationDate is null)
+{
+    <MudAlert Severity="Severity.Info">No valuation has run yet.</MudAlert>
+}
+else
+{
+    <MudGrid Class="mb-4">
+        @foreach (var t in _report.Totals)
+        {
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="pa-4" Elevation="1">
+                    <MudText Typo="Typo.overline">@t.Commodity MTM</MudText>
+                    <MudText Typo="Typo.h5" Style="@Color(t.Mtm)">@t.Mtm.ToString("N2") @t.Currency</MudText>
+                    <MudText Typo="Typo.body2" Style="@Color(t.DailyPnl)">Daily P&amp;L @Signed(t.DailyPnl)</MudText>
+                </MudPaper>
+            </MudItem>
+        }
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="pa-4" Elevation="1">
+                <MudText Typo="Typo.overline">Total MTM</MudText>
+                <MudText Typo="Typo.h5" Style="@Color(_report.Totals.Sum(t => t.Mtm))">@_report.Totals.Sum(t => t.Mtm).ToString("N2")</MudText>
+                <MudText Typo="Typo.body2" Style="@Color(_report.Totals.Sum(t => t.DailyPnl))">Daily P&amp;L @Signed(_report.Totals.Sum(t => t.DailyPnl))</MudText>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    <MudTable Items="_report.Rows" Dense="true" Hover="true" Elevation="1">
+        <HeaderContent>
+            <MudTh>Deal</MudTh>
+            <MudTh>Commodity</MudTh>
+            <MudTh>Location</MudTh>
+            <MudTh>Month</MudTh>
+            <MudTh Style="text-align:right">Volume</MudTh>
+            <MudTh Style="text-align:right">Deal price</MudTh>
+            <MudTh Style="text-align:right">Curve price</MudTh>
+            <MudTh>Curve date</MudTh>
+            <MudTh Style="text-align:right">MTM</MudTh>
+            <MudTh Style="text-align:right">Daily P&amp;L</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd><MudLink Href="@($"deals/{context.DealId}")">@context.DealNo</MudLink></MudTd>
+            <MudTd>@context.Commodity</MudTd>
+            <MudTd>@context.Location</MudTd>
+            <MudTd>@context.DeliveryMonth.ToString("MMM yyyy")</MudTd>
+            <MudTd Style="text-align:right">@context.Volume.ToString("N0")</MudTd>
+            <MudTd Style="text-align:right">@context.DealPrice.ToString("N4")</MudTd>
+            <MudTd Style="text-align:right">@context.CurvePrice.ToString("N4")</MudTd>
+            <MudTd>@context.CurveDate.ToString("yyyy-MM-dd")</MudTd>
+            <MudTd Style="@("text-align:right;" + Color(context.Mtm))">@context.Mtm.ToString("N2")</MudTd>
+            <MudTd Style="@("text-align:right;" + Color(context.DailyPnl))">@Signed(context.DailyPnl)</MudTd>
+        </RowTemplate>
+    </MudTable>
+}
+
+@code {
+    private MtmReportDto? _report;
+    private DateOnly? _date;
+    private bool _loading = true;
+
+    protected override Task OnInitializedAsync() => LoadAsync(null);
+
+    private Task OnDateChanged(DateOnly? value) => LoadAsync(value);
+
+    private async Task LoadAsync(DateOnly? date)
+    {
+        _loading = true;
+        try
+        {
+            _report = await Api.MtmAsync(date);
+            _date = _report.ValuationDate;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Could not load MTM: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private static string Signed(decimal value) => value > 0 ? "+" + value.ToString("N2") : value.ToString("N2");
+
+    private static string Color(decimal value) => value switch
+    {
+        > 0 => "color:#2e7d32",
+        < 0 => "color:#c62828",
+        _ => "",
+    };
+}

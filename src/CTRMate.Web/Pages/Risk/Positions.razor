@@ -1,0 +1,96 @@
+@page "/positions"
+@inject CtrmApi Api
+@inject ISnackbar Snackbar
+
+<PageTitle>Position · CTRMate</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-2">Position</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">
+    Net volume (buy minus sell) of Validated and Confirmed deals traded on or before the date, from that month onward.
+    Positive means long, negative means short.
+</MudText>
+
+<MudDatePicker Label="As of" Date="_asOf" DateChanged="OnDateChanged" DateFormat="yyyy-MM-dd" Style="max-width:220px" Class="mb-4" />
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" />
+}
+else if (_report is null || _report.Rows.Count == 0)
+{
+    <MudAlert Severity="Severity.Info">No open position on this date.</MudAlert>
+}
+else
+{
+    @foreach (var group in _report.Rows.GroupBy(r => (r.Commodity, r.Unit)))
+    {
+        var months = group.Select(r => r.DeliveryMonth).Distinct().Order().ToList();
+        <MudPaper Class="pa-4 mb-4" Elevation="1" Style="overflow-x:auto">
+            <MudText Typo="Typo.h6" Class="mb-2">@group.Key.Commodity (@group.Key.Unit)</MudText>
+            <MudSimpleTable Dense="true" Elevation="0" Hover="true">
+                <thead>
+                    <tr>
+                        <th>Location</th>
+                        @foreach (var m in months)
+                        {
+                            <th style="text-align:right">@m.ToString("MMM yy")</th>
+                        }
+                        <th style="text-align:right">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var loc in group.GroupBy(r => r.Location))
+                    {
+                        <tr>
+                            <td>@loc.Key</td>
+                            @foreach (var m in months)
+                            {
+                                var cell = loc.FirstOrDefault(r => r.DeliveryMonth == m);
+                                <td style="text-align:right; @Color(cell?.NetVolume)">@(cell is null ? "" : cell.NetVolume.ToString("N0"))</td>
+                            }
+                            <td style="text-align:right; font-weight:600; @Color(loc.Sum(r => r.NetVolume))">@loc.Sum(r => r.NetVolume).ToString("N0")</td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        </MudPaper>
+    }
+}
+
+@code {
+    private DateTime? _asOf = DateTime.UtcNow.Date;
+    private PositionReportDto? _report;
+    private bool _loading = true;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task OnDateChanged(DateTime? value)
+    {
+        _asOf = value;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            _report = await Api.PositionsAsync(_asOf is null ? null : DateOnly.FromDateTime(_asOf.Value));
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Could not load the position: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private static string Color(decimal? value) => value switch
+    {
+        > 0 => "color:#2e7d32",
+        < 0 => "color:#c62828",
+        _ => "",
+    };
+}

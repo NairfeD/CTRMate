@@ -1,0 +1,112 @@
+@page "/deals"
+@inject CtrmApi Api
+@inject ISnackbar Snackbar
+
+<PageTitle>Deals · CTRMate</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudText Typo="Typo.h4">Deals</MudText>
+    <MudSpacer />
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Href="deals/new">New deal</MudButton>
+</MudStack>
+
+<MudStack Row="true" Spacing="3" Class="mb-4" Justify="Justify.FlexStart">
+    <MudSelect T="DealStatus?" Label="Status" Value="_status" ValueChanged="OnStatusChanged" Clearable="true" Style="width:220px;flex:0 0 220px" Dense="true">
+        @foreach (var s in Enum.GetValues<DealStatus>())
+        {
+            <MudSelectItem T="DealStatus?" Value="s">@s</MudSelectItem>
+        }
+    </MudSelect>
+    <MudSelect T="string" Label="Commodity" Value="_commodity" ValueChanged="OnCommodityChanged" Clearable="true" Style="width:220px;flex:0 0 220px" Dense="true">
+        @foreach (var c in _commodities)
+        {
+            <MudSelectItem T="string" Value="c.Code">@c.Code - @c.Name</MudSelectItem>
+        }
+    </MudSelect>
+</MudStack>
+
+<MudTable Items="_deals" Loading="_loading" Hover="true" Dense="true" Elevation="1" T="DealSummaryDto">
+    <HeaderContent>
+        <MudTh>Deal</MudTh>
+        <MudTh>Trade date</MudTh>
+        <MudTh>Counterparty</MudTh>
+        <MudTh>Commodity</MudTh>
+        <MudTh>Location</MudTh>
+        <MudTh>Side</MudTh>
+        <MudTh>Type</MudTh>
+        <MudTh Style="text-align:right">Price</MudTh>
+        <MudTh>Status</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="Deal"><MudLink Href="@($"deals/{context.Id}")">@context.DealNo</MudLink></MudTd>
+        <MudTd DataLabel="Trade date">@context.TradeDate.ToString("yyyy-MM-dd")</MudTd>
+        <MudTd DataLabel="Counterparty">@Name(_counterparties, context.CounterpartyId, c => c.Id, c => c.Name)</MudTd>
+        <MudTd DataLabel="Commodity">@Name(_commodities, context.CommodityId, c => c.Id, c => c.Code)</MudTd>
+        <MudTd DataLabel="Location">@Name(_locations, context.LocationId, l => l.Id, l => l.Code)</MudTd>
+        <MudTd DataLabel="Side">@context.BuySell</MudTd>
+        <MudTd DataLabel="Type">@context.DealType</MudTd>
+        <MudTd DataLabel="Price" Style="text-align:right">@context.Price.ToString("N2")</MudTd>
+        <MudTd DataLabel="Status"><StatusChip Status="context.Status" /></MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText>No deals match the filter.</MudText>
+    </NoRecordsContent>
+</MudTable>
+
+@code {
+    private List<DealSummaryDto> _deals = [];
+    private IReadOnlyList<CounterpartyDto> _counterparties = [];
+    private IReadOnlyList<CommodityDto> _commodities = [];
+    private IReadOnlyList<LocationDto> _locations = [];
+    private DealStatus? _status;
+    private string? _commodity;
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _counterparties = await Api.CounterpartiesAsync();
+            _commodities = await Api.CommoditiesAsync();
+            _locations = await Api.LocationsAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Could not reach the API: {ex.Message}", Severity.Error);
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            _deals = await Api.DealsAsync(_status, _commodity);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Could not load deals: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task OnStatusChanged(DealStatus? value)
+    {
+        _status = value;
+        await LoadAsync();
+    }
+
+    private async Task OnCommodityChanged(string? value)
+    {
+        _commodity = value;
+        await LoadAsync();
+    }
+
+    private static string Name<T>(IEnumerable<T> items, int id, Func<T, int> key, Func<T, string> label) =>
+        items.FirstOrDefault(i => key(i) == id) is { } item ? label(item) : id.ToString();
+}
